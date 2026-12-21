@@ -36,7 +36,7 @@
     {
       "id": "_s_markets",
       "type": "section",
-      "label": "Markets"
+      "label": "Markets & Tools"
     },
     {
       "id": "tile-gold",
@@ -51,26 +51,7 @@
       "zoom": 7,
       "label": "Hanoi Radar",
       "size": "tile-1x1",
-      "colorScheme": 6
-    },
-    {
-      "id": "j-1781118682542",
-      "type": "journal",
-      "label": "TinhTe",
-      "url": "https://tinhte.vn/lists/trang-chu.1/index.rss",
-      "link": "",
-      "cls": "j-custom",
-      "size": "tile-1x1",
-      "paperTheme": "paper-kraft",
-      "maxItems": 6,
-      "bookmarkColor": "#1d4ed8"
-    },
-    {
-      "id": "n-1781169307842",
-      "type": "note",
-      "label": "Note",
-      "size": "tile-1x1",
-      "_noteLabel": "Note"
+      "colorScheme": 2
     },
     {
       "id": "tile-crypto",
@@ -78,11 +59,34 @@
       "size": "tile-1x1"
     },
     {
+      "id": "n-1781169307842",
+      "type": "note",
+      "label": "Note",
+      "size": "tile-1x1"
+    },
+    {
+      "id": "_s_journals",
+      "type": "section",
+      "label": "Latest from Journals"
+    },
+    {
+      "id": "j-1781118682542",
+      "type": "journal",
+      "label": "TinhTe",
+      "url": "https://tinhte.vn/lists/trang-chu.1/index.rss",
+      "link": "https://tinhte.vn/",
+      "cls": "j-custom",
+      "size": "tile-1x1",
+      "paperTheme": "paper-kraft",
+      "maxItems": 6,
+      "bookmarkColor": "#1d4ed8"
+    },
+    {
       "id": "j-1781159989741",
       "type": "journal",
       "label": "Phys.org",
       "url": "https://phys.org/rss-feed/breaking/biology-news/",
-      "link": "",
+      "link": "https://phys.org/biology-news/",
       "cls": "j-custom",
       "size": "tile-1x1",
       "paperTheme": "",
@@ -93,8 +97,8 @@
       "id": "j-1781118720808",
       "type": "journal",
       "label": "RNASeq Blog",
-      "url": "http://www.rna-seqblog.com/feed/",
-      "link": "",
+      "url": "https://www.rna-seqblog.com/feed/",
+      "link": "https://www.rna-seqblog.com/",
       "cls": "j-custom",
       "size": "tile-1x1",
       "paperTheme": "",
@@ -106,7 +110,7 @@
       "type": "journal",
       "label": "Computational Biology",
       "url": "https://www.nature.com/subjects/computational-biology-and-bioinformatics.rss",
-      "link": "",
+      "link": "https://www.nature.com/subjects/computational-biology-and-bioinformatics",
       "cls": "j-custom",
       "size": "tile-1x1",
       "paperTheme": "",
@@ -139,7 +143,7 @@
       "type": "journal",
       "label": "Trends in Genetics",
       "url": "https://rss.sciencedirect.com/publication/science/01689525",
-      "link": "",
+      "link": "https://www.cell.com/trends/genetics/home",
       "cls": "j-custom",
       "size": "tile-1x1",
       "paperTheme": ""
@@ -155,11 +159,6 @@
       "paperTheme": "",
       "maxItems": 10,
       "bookmarkColor": "#8b1a1a"
-    },
-    {
-      "id": "_s_journals",
-      "type": "section",
-      "label": "Latest from Journals"
     }
   ],
   "removedTiles": [
@@ -198,7 +197,7 @@
       "zoom": 7,
       "label": "Hanoi Radar",
       "size": "tile-1x1",
-      "colorScheme": 6
+      "colorScheme": 2
     },
     {
       "id": "j-2",
@@ -221,8 +220,7 @@
     "clockColor": "#eab308",
     "clockFont": "Inter",
     "clockAnim": "all",
-    "bgTexture": "denim",
-    "iqairKey": "49d14957-0a70-4e7a-a108-ba3f33f44e9d"
+    "bgTexture": "denim"
   },
   "coins": [
     "bitcoin",
@@ -239,8 +237,5 @@
   ],
   "goldRange": "7",
   "title": "ダッシュボード",
-  "notes": {
-    "n-1781169307842": "<b>TESTING</b> Note:<div>1. Xin chào !!!</div><div>2.</div><div>3.</div><div>4.</div><div>5.</div>"
-  },
-  "version": 1
+  "version": 2
 }

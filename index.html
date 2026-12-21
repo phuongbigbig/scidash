@@ -60,10 +60,10 @@ body{font-family:'Inter',-apple-system,system-ui,sans-serif;background:var(--bg)
 .site-footer{text-align:center;padding:18px 32px 22px;font-size:11px;color:var(--text-dim);letter-spacing:.5px;opacity:.6;}
 .site-footer span{opacity:.7;}
 /* ═══ GRID ═══ */
-.tile-grid{display:grid;grid-template-columns:repeat(var(--col-count),1fr);grid-auto-flow:dense;gap:var(--gap);padding:10px 32px 48px;max-width:1500px;margin:0 auto;}
+.tile-grid{display:grid;grid-template-columns:repeat(var(--col-count),minmax(0,1fr));grid-auto-flow:row;gap:var(--gap);padding:10px 32px 48px;max-width:1500px;margin:0 auto;}
 
 /* ═══ TILE BASE ═══ */
-.tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;min-height:170px;position:relative;display:flex;flex-direction:column;transition:border-color .2s,transform .18s,box-shadow .18s,opacity .2s;cursor:default;}
+.tile{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;min-height:170px;position:relative;display:flex;flex-direction:column;transition:border-color .2s,transform .18s,box-shadow .18s,opacity .2s;cursor:default;}
 .tile:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.15);}
 .tile.dragging{opacity:.4;transform:scale(.95);}
 .tile.drag-over{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-dim);}
@@ -74,10 +74,18 @@ body{font-family:'Inter',-apple-system,system-ui,sans-serif;background:var(--bg)
 .tile-crypto{background:linear-gradient(135deg,var(--surface) 60%,var(--tint-crypto));}
 .tile-aqi{background:linear-gradient(135deg,var(--surface) 60%,var(--tint-aqi));}
 .tile-radar{background:#0a0e1a;overflow:hidden;}
-.radar-wrap{position:relative;width:100%;flex:1;min-height:0;overflow:hidden;border-radius:0 0 10px 10px;background:#0a0e1a;}
-.radar-base{position:absolute;pointer-events:none;z-index:0;image-rendering:auto;}
+.radar-wrap{position:relative;width:100%;flex:1;min-height:185px;overflow:hidden;border-radius:0 0 10px 10px;background:#0a0e1a;container-type:size;}
+.radar-plane{position:absolute;width:max(100cqw,100cqh);aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%);overflow:hidden}
+.radar-base{filter:invert(92%) hue-rotate(180deg) saturate(.65) brightness(.82);position:absolute;pointer-events:none;z-index:0;image-rendering:auto;}
 .radar-frame{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s;z-index:1;}
 .radar-frame.active{opacity:1;}
+.radar-center{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border:2px solid white;background:#24c9de;border-radius:50%;box-shadow:0 0 0 4px #27d4f144;pointer-events:none}
+.radar-credits,.radar-warning{position:absolute;z-index:3;color:white;background:#080e1fdb;font-size:10px;padding:3px 5px;border-radius:4px;}
+.radar-credits{bottom:2px;right:2px}
+.radar-credits a{color:white;text-decoration:underline}
+.radar-warning{left:4px;top:4px;max-width:75%}
+.radar-warning:empty{display:none}
+.radar-controls input{min-width:0}
 .radar-controls{display:flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(0,0,0,.4);font-size:11px;}
 .radar-controls input[type=range]{flex:1;height:4px;accent-color:#4dd0e1;}
 .radar-time{color:#4dd0e1;font-family:'JetBrains Mono',monospace;font-size:10px;min-width:42px;text-align:center;}
@@ -248,11 +256,11 @@ body{font-family:'Inter',-apple-system,system-ui,sans-serif;background:var(--bg)
 .journal-foot{font-size:11px;color:var(--text-dim);text-decoration:none;margin-top:auto;padding-top:6px;display:inline-block;transition:color .15s;position:relative;z-index:2;font-family:'Inter',sans-serif;}
 .journal-foot:hover{color:var(--text-muted);}
 /* Density */
-.density-compact .journal-article{padding:3px 0 3px 12px;}.density-compact .journal-article a{font-size:13px;font-weight:500;line-height:1.3;}.density-compact .journal-meta{display:none;}
+.density-compact .journal-article{padding:3px 0 3px 12px;}.density-compact .journal-article a{font-size:13px;font-weight:500;line-height:1.3;}.density-compact .journal-article .journal-meta{display:none;}
 .density-comfortable .journal-article{padding:11px 0 11px 16px;}.density-comfortable .journal-article a{font-size:15.5px;font-weight:500;line-height:1.6;}.density-comfortable .journal-meta{font-size:12px;margin-top:2px;}
 
 /* ═══ SECTION LABELS ═══ */
-.section-label{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:12px 0 4px;color:var(--text-dim);font-size:0;}
+.section-label{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:12px 0 4px;color:var(--text-muted);font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;}
 .section-label::before,.section-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);}
 
 /* ═══ MODAL ═══ */
@@ -398,22 +406,17 @@ function closeModal(e){if(e&&e.target!==$('modal'))return;$('modal').classList.r
 /* ═══════════════════════════════════════════
    TILE STATE — the single source of truth
    ═══════════════════════════════════════════ */
-const DEFAULT_TILES=[
-  {id:'_s_weather',type:'section',label:'Weather'},
-  {id:'w-0',type:'weather',city:'Hanoi',size:'tile-1x1'},
-  {id:'w-1',type:'weather',city:'Tokyo',size:'tile-1x1'},
-  {id:'fc-0',type:'forecast',city:'Hanoi',label:'Hanoi 12h Forecast',size:'tile-2x1'},
-  {id:'_s_markets',type:'section',label:'Markets'},
-  {id:'tile-gold',type:'gold',size:'tile-1x1'},
-  {id:'tile-crypto',type:'crypto',size:'tile-2x1'},
-  {id:'_s_journals',type:'section',label:'Latest from Journals'},
-  {id:'j-0',type:'journal',label:'Nature Genetics',url:'https://www.nature.com/ng.rss',link:'https://www.nature.com/ng/',cls:'j-nature',size:'tile-2x1'},
-  {id:'j-1',type:'journal',label:'Science',url:'https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=science',link:'https://www.science.org/journal/science',cls:'j-science',size:'tile-2x1'},
-  {id:'j-2',type:'journal',label:'PNAS',url:'https://www.pnas.org/action/showFeed?type=etoc&feed=rss&jc=pnas',link:'https://www.pnas.org/',cls:'j-pnas',size:'tile-2x1'},
-  {id:'j-3',type:'journal',label:'PLOS Genetics',url:'https://journals.plos.org/plosgenetics/feed/atom',link:'https://journals.plos.org/plosgenetics/',cls:'j-plos',size:'tile-2x1'},
-];
+const bundled={"tiles":[{"id":"_s_weather","type":"section","label":"Weather"},{"id":"clock","type":"clock","size":"tile-full"},{"id":"w-0","type":"weather","city":"Hanoi","size":"tile-1x1","label":"Hanoi"},{"id":"aqi-1781175687965","type":"aqi","city":"Hanoi","state":"Ha Noi","country":"Vietnam","label":"Hanoi AQI","size":"tile-1x1"},{"id":"fc-1781115031636","type":"forecast","city":"Hanoi","label":"Hanoi 12h","size":"tile-2x1"},{"id":"_s_markets","type":"section","label":"Markets & Tools"},{"id":"tile-gold","type":"gold","size":"tile-1x1"},{"id":"radar-1781254614380","type":"radar","lat":21.03,"lon":105.85,"zoom":7,"label":"Hanoi Radar","size":"tile-1x1","colorScheme":2},{"id":"tile-crypto","type":"crypto","size":"tile-1x1"},{"id":"n-1781169307842","type":"note","label":"Note","size":"tile-1x1"},{"id":"_s_journals","type":"section","label":"Latest from Journals"},{"id":"j-1781118682542","type":"journal","label":"TinhTe","url":"https://tinhte.vn/lists/trang-chu.1/index.rss","link":"https://tinhte.vn/","cls":"j-custom","size":"tile-1x1","paperTheme":"paper-kraft","maxItems":6,"bookmarkColor":"#1d4ed8"},{"id":"j-1781159989741","type":"journal","label":"Phys.org","url":"https://phys.org/rss-feed/breaking/biology-news/","link":"https://phys.org/biology-news/","cls":"j-custom","size":"tile-1x1","paperTheme":"","maxItems":6,"bookmarkColor":"#0e7490"},{"id":"j-1781118720808","type":"journal","label":"RNASeq Blog","url":"https://www.rna-seqblog.com/feed/","link":"https://www.rna-seqblog.com/","cls":"j-custom","size":"tile-1x1","paperTheme":"","maxItems":6,"bookmarkColor":"#15803d"},{"id":"j-1781119260322","type":"journal","label":"Computational Biology","url":"https://www.nature.com/subjects/computational-biology-and-bioinformatics.rss","link":"https://www.nature.com/subjects/computational-biology-and-bioinformatics","cls":"j-custom","size":"tile-1x1","paperTheme":"","maxItems":6,"bookmarkColor":"#15803d"},{"id":"j-0","type":"journal","label":"Nature Genetics","url":"https://www.nature.com/ng.rss","link":"https://www.nature.com/ng/","cls":"j-nature","size":"tile-1x1","paperTheme":"","maxItems":6,"bookmarkColor":"#15803d"},{"id":"j-3","type":"journal","label":"PLOS Genetics","url":"https://journals.plos.org/plosgenetics/feed/atom","link":"https://journals.plos.org/plosgenetics/","cls":"j-plos","size":"tile-1x1"},{"id":"j-1781150747748","type":"journal","label":"Trends in Genetics","url":"https://rss.sciencedirect.com/publication/science/01689525","link":"https://www.cell.com/trends/genetics/home","cls":"j-custom","size":"tile-1x1","paperTheme":""},{"id":"j-1","type":"journal","label":"Science","url":"https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=science","link":"https://www.science.org/journal/science","cls":"j-science","size":"tile-1x1","paperTheme":"","maxItems":10,"bookmarkColor":"#8b1a1a"}],"removedTiles":[{"id":"j-1781119718036","type":"journal","label":"saas","url":"https://www.cell.com/trends/genetics/inpress.rss","link":"","cls":"j-custom","size":"tile-2x1","paperTheme":""},{"id":"j-1781120447341","type":"journal","label":"Trends","url":"https://www.cell.com/trends/genetics/inpress.rss","link":"","cls":"j-custom","size":"tile-2x1","paperTheme":""},{"id":"w-1","type":"weather","city":"Ho Chi Minh City","size":"tile-1x1","label":"Ho Chi Minh City"},{"id":"radar-1781250422356","type":"radar","lat":21.03,"lon":105.85,"zoom":7,"label":"Hanoi Radar","size":"tile-1x1","colorScheme":2},{"id":"j-2","type":"journal","label":"PNAS","url":"https://www.pnas.org/action/showFeed?type=etoc&feed=rss&jc=pnas","link":"https://www.pnas.org/","cls":"j-pnas","size":"tile-1x1"}],"prefs":{"autoRefresh":30,"theme":"dark","bgColor":"#263238","clockStyle":"minimal","density":"compact","journalTheme":"paper-cement","weatherSource":"wttr","clockColor":"#eab308","clockFont":"Inter","clockAnim":"all","bgTexture":"denim"},"coins":["bitcoin","ethereum","solana","ripple","cardano","polkadot","avalanche-2","chainlink","dogecoin","litecoin","near"],"goldRange":"7","title":"ダッシュボード","version":2};
+const DEFAULT_TILES=bundled.tiles;
+const _firstVisit=!load('tiles',null);
+function escapeText(v){const e=document.createElement('span');e.textContent=String(v);return e.innerHTML.replaceAll('"','&quot;').replaceAll("'","&#39;")}
+function safeURL(v){try{const u=new URL(v);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password)return u.href}catch{}return ''}
+async function request(url,ms=6500){
+ const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(ms)});
+ if(!res.ok)throw Error('HTTP '+res.status);
+ return res;
+}
 
-const _firstVisit=!localStorage.getItem('sd_tiles');
 let tiles=load('tiles',null);
 if(!tiles) tiles=JSON.parse(JSON.stringify(DEFAULT_TILES));
 let removedTiles=load('removed',[]);
@@ -422,6 +425,9 @@ let removedTiles=load('removed',[]);
    PREFS
    ═══════════════════════════════════════════ */
 let prefs=load('prefs',{autoRefresh:0,theme:'dark',bgColor:'#0f1117',bgTexture:'none',clockStyle:'digital',clockFont:'JetBrains Mono',clockColor:'',density:'default',journalTheme:'inherit',weatherSource:'openmeteo',clockAnim:'all'});
+// Legacy shared keys are discarded. Only explicit entries on this device are used.
+if('iqairKey' in prefs){delete prefs.iqairKey;save('prefs',prefs)}
+let deviceKey=load('deviceIQAir','');
 if(!prefs.bgTexture)prefs.bgTexture='none';
 
 const BG_TEXTURES=[
@@ -559,11 +565,12 @@ let selCoins=load('coins',['bitcoin','ethereum','solana','ripple','cardano']);
    RENDER ENGINE — builds grid from tiles[]
    ═══════════════════════════════════════════ */
 function renderGrid(fetchData=true){
+  for(const [id,state] of Object.entries(_radarState)){clearInterval(state.interval);delete _radarState[id]}
   const grid=$('grid');
   grid.innerHTML='';
   tiles.forEach((t,idx)=>{
     if(t.type==='section'){
-      grid.insertAdjacentHTML('beforeend',`<div class="section-label" data-idx="${idx}">${t.label}</div>`);
+      grid.insertAdjacentHTML('beforeend',`<div class="section-label" data-idx="${idx}">${escapeText(t.label)}</div>`);
       return;
     }
     const el=document.createElement('div');
@@ -599,7 +606,7 @@ function renderGrid(fetchData=true){
 }
 
 function tileHdr(t,idx,extraBtns=''){
-  const label=t.label||t.city||t.type;
+  const label=escapeText(t.label||t.city||t.type);
   const renameBtn=t.type==='journal'?`<button class="tile-btn" onclick="renameJournal(${idx})" title="Rename"><svg class="ico" style="width:11px;height:11px"><use href="#i-edit"/></svg></button>`:'';
   return `<div class="tile-hdr"><button class="tile-btn drag-handle" title="Drag to reorder"><svg class="ico" fill="currentColor" stroke="none"><use href="#i-grip"/></svg></button><span class="tile-label">${label}</span>${extraBtns}${renameBtn}<button class="tile-btn" onclick="refreshTile(${idx})" title="Refresh"><svg class="ico"><use href="#i-refresh"/></svg></button>${t.type!=='clock'?`<button class="tile-btn remove-btn" onclick="removeTile(${idx})" title="Remove tile"><svg class="ico"><use href="#i-x"/></svg></button>`:''}</div>`;
 }
@@ -793,7 +800,7 @@ function openAddTile(){
   let html='<div class="pref-title">Restore removed tiles</div>';
   if(removedTiles.length===0) html+='<div style="font-size:12px;color:var(--text-dim);padding:8px 0;">No removed tiles</div>';
   else removedTiles.forEach((t,i)=>{
-    html+=`<button class="opt-row" onclick="restoreTile(${i})">${t.label||t.type} (${t.type})</button>`;
+    html+=`<button class="opt-row" onclick="restoreTile(${i})">${escapeText(t.label||t.type)} (${t.type})</button>`;
   });
   html+=`<div class="pref-title" style="margin-top:18px;">Add new</div>
     <button class="opt-row" onclick="addNewWeather()">+ Weather tile</button>
@@ -803,19 +810,25 @@ function openAddTile(){
     <button class="opt-row" onclick="addNewAqi()">+ AQI (Air Quality) tile</button>
     <button class="opt-row" onclick="addNewRadar()">+ Radar (Rain/Cloud) tile</button>
     <div class="pref-title" style="margin-top:18px;">Manage</div>
-    <button class="opt-row" onclick="resetLayout()">Reset to default layout</button>`;
+    <button class="opt-row" onclick="resetLayout()">Restore site layout only</button>`;
   openModal('Add tile',html);
 }
 
-function restoreTile(i){const t=removedTiles.splice(i,1)[0];tiles.push(t);save('tiles',tiles);save('removed',removedTiles);closeModal();renderGrid();}
+function insertTile(tile){
+ const section=tile.type==='journal'?'_s_journals':['aqi','forecast','weather'].includes(tile.type)?'_s_weather':'_s_markets';
+ const start=tiles.findIndex(t=>t.id===section);
+ const end=start<0?-1:tiles.findIndex((t,i)=>i>start&&t.type==='section');
+ tiles.splice(end<0?tiles.length:end,0,tile);
+}
+function restoreTile(i){const t=removedTiles.splice(i,1)[0];insertTile(t);save('tiles',tiles);save('removed',removedTiles);closeModal();renderGrid();}
 function addNewWeather(){
   const id='w-'+Date.now();
-  tiles.push({id,type:'weather',city:'Hanoi',size:'tile-1x1'});
+  insertTile({id,type:'weather',city:'Hanoi',size:'tile-1x1'});
   save('tiles',tiles);closeModal();renderGrid();
 }
 function addNewForecast(){
   const id='fc-'+Date.now();
-  tiles.push({id,type:'forecast',city:'Hanoi',label:'Hanoi 12h',size:'tile-2x1'});
+  insertTile({id,type:'forecast',city:'Hanoi',label:'Hanoi 12h',size:'tile-2x1'});
   save('tiles',tiles);closeModal();renderGrid();
 }
 function addNewJournal(){
@@ -831,16 +844,16 @@ function saveNewJournal(){
   const name=$('nj-name').value.trim()||'Custom Journal';
   const url=$('nj-url').value.trim();
   const link=$('nj-link').value.trim()||'';
-  if(!url){alert('RSS URL is required');return;}
+  if(!safeURL(url)||link&&!safeURL(link)){alert('Enter a valid HTTP or HTTPS URL');return;}
   const id='j-'+Date.now();
-  tiles.push({id,type:'journal',label:name,url,link,cls:'j-custom',size:'tile-2x1'});
+  insertTile({id,type:'journal',label:name,url,link,cls:'j-custom',size:'tile-2x1'});
   save('tiles',tiles);closeModal();renderGrid();
 }
-function resetLayout(){
-  tiles=JSON.parse(JSON.stringify(DEFAULT_TILES));removedTiles=[];
-  save('tiles',tiles);save('removed',removedTiles);closeModal();renderGrid();
+async function resetLayout(){
+ if(!confirm('Restore the site tile layout? Your appearance, title, notes and device key stay saved.'))return;
+ const data=await siteDefaults();
+ loadSnapshot({...getSnapshot(),tiles:data.tiles,removedTiles:data.removedTiles||[]});
 }
-
 /* ═══════════════════════════════════════════
    AQI TILE (IQAir)
    ═══════════════════════════════════════════ */
@@ -861,21 +874,27 @@ async function loadAqiTile(idx){
   const t=tiles[idx];if(!t||t.type!=='aqi')return;
   const el=$(t.id);if(!el)return;
   const hdr=tileHdr(t,idx,`<button class="tile-btn" onclick="openAqiSettings(${idx})" title="AQI settings"><svg class="ico"><use href="#i-gear"/></svg></button>`);
-  const key=prefs.iqairKey||'';
-  if(!key){
-    el.innerHTML=hdr+`<div style="font-size:12px;color:var(--text-dim);padding:12px 0;">No API key set.<br>Open <b>AQI settings</b> ⚙ to add your IQAir key.</div>`+resizeBtn(t.id);
-    return;
-  }
+  const key=deviceKey;
   try{
     const city=t.city||'Hanoi';
-    const cached=wxGet('aqi',city);
-    let data=cached;
-    if(!data){
-      const r=await fetch(`https://api.airvisual.com/v2/city?city=${encodeURIComponent(city)}&state=${encodeURIComponent(t.state||'')}&country=${encodeURIComponent(t.country||'')}&key=${key}`);
-      data=await r.json();
-      if(data.status==='success')wxSet('aqi',city,data);
+    const cacheID=[city,t.state,t.country].join('|');
+    let data=key&&wxGet('iqair',cacheID);
+    if(key&&!data)try{
+      data=await (await request('https://api.airvisual.com/v2/city?'+new URLSearchParams({city,state:t.state||'',country:t.country||'',key}))).json();
+      if(!Number.isFinite(data?.data?.current?.pollution?.aqius))throw Error();
+      wxSet('iqair',cacheID,data);
+    }catch{data=null}
+    const modeled=!data;
+    if(modeled){
+      data=wxGet('modelAQI',cacheID);
+      if(!data){
+        const g=await geocodeCity(city);
+        const a=await (await request('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+g.lat+'&longitude='+g.lon+'&current=us_aqi,pm2_5')).json();
+        const c=a.current;if(!Number.isFinite(c?.us_aqi))throw Error('No modeled AQI');
+        data={data:{current:{pollution:{aqius:Math.round(c.us_aqi),pm:c.pm2_5}}}};
+        wxSet('modelAQI',cacheID,data);
+      }
     }
-    if(data.status!=='success') throw new Error(data.data?.message||'API error');
     const pol=data.data.current.pollution;
     const wx=data.data.current.weather;
     const aqi=pol.aqius;
@@ -900,18 +919,18 @@ async function loadAqiTile(idx){
         <div class="aqi-face">${info.face}</div>
       </div>
       <div class="aqi-pollutant">
-        <span>Main pollutant: <span class="aqi-pollutant-name">${pName}</span></span>
-        <span class="aqi-pollutant-conc">${concStr}</span>
+        ${modeled?'<span>Modeled US AQI</span><span>'+(Number.isFinite(pol.pm)?'PM₂.₅ '+pol.pm+' µg/m³':'')+'</span>':`<span>Main pollutant: <span class="aqi-pollutant-name">${pName}</span></span>
+        <span class="aqi-pollutant-conc">${concStr}</span>`}
       </div>
       <div class="aqi-weather">
-        <span>${wxIco} ${wx?.tp!=null?wx.tp+'°':''}</span>
+        ${modeled?'<a style="color:inherit" href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">CAMS · Open-Meteo</a>':`<span>${wxIco} ${wx?.tp!=null?wx.tp+'°':''}</span>
         <span>▸ ${windKmh!=null?windKmh+' km/h':''}</span>
-        <span>💧 ${wx?.hu!=null?wx.hu+'%':''}</span>
+        <span>💧 ${wx?.hu!=null?wx.hu+'%':''}</span>`}
       </div>
       <div class="aqi-bar"><div class="aqi-marker" style="left:${pct}%"></div></div>
     </div>`+resizeBtn(t.id);
   }catch(e){
-    el.innerHTML=hdr+`<div style="font-size:12px;color:var(--text-dim);padding:12px 0;">AQI unavailable<br><span style="font-size:10px;">${e.message}</span></div>`+resizeBtn(t.id);
+    el.innerHTML=hdr+`<div style="font-size:12px;color:var(--text-dim);padding:12px 0;">AQI unavailable · Check city or retry</div>`+resizeBtn(t.id);
   }
 }
 
@@ -919,8 +938,8 @@ function openAqiSettings(idx){
   const t=tiles[idx];
   openModal('AQI settings',`
     <label style="font-size:12px;color:var(--text-dim);margin-bottom:2px;display:block;">IQAir API Key</label>
-    <input class="modal-input" id="aqi-key" type="password" value="${prefs.iqairKey||''}" placeholder="Your IQAir API key">
-    <div style="font-size:10px;color:var(--text-dim);margin:4px 0 10px;">Get a free key at <a href="https://www.iqair.com/dashboard/api" target="_blank" style="color:var(--accent);">iqair.com/dashboard/api</a></div>
+    <input class="modal-input" id="aqi-key" type="password" value="${escapeText(deviceKey)}" onchange="if(this.value.trim())aqiLoadCountries(${idx})" placeholder="Optional · stored on this device">
+    <div style="font-size:10px;color:var(--text-dim);margin:4px 0 10px;">Leave blank to use modeled AQI from Open-Meteo. Get a free IQAir key at <a href="https://www.iqair.com/dashboard/api" target="_blank" style="color:var(--accent);">iqair.com/dashboard/api</a></div>
     <button class="mbtn" onclick="aqiDetectNearest(${idx})" style="width:100%;margin-bottom:12px;">Auto-detect nearest city</button>
     <div id="aqi-status" style="font-size:11px;color:var(--text-dim);margin-bottom:8px;"></div>
     <label style="font-size:12px;color:var(--text-dim);margin-bottom:2px;display:block;">Country</label>
@@ -938,9 +957,11 @@ function openAqiSettings(idx){
     <div class="modal-actions"><button class="mbtn" onclick="closeModal()">Cancel</button><button class="mbtn mbtn-p" onclick="saveAqiSettings(${idx})">Save</button></div>
   `);
   // Pre-load countries then restore saved selections
-  aqiLoadCountries(idx,t.country,t.state,t.city);
+  $('aqi-status').insertAdjacentHTML('afterend','<input id="aqi-place" class="modal-input" placeholder="City for Open-Meteo">');
+  $('aqi-place').value=t.city;
+  if(deviceKey)aqiLoadCountries(idx,t.country,t.state,t.city);
 }
-function aqiKey(){return ($('aqi-key')?$('aqi-key').value.trim():'')||prefs.iqairKey||'';}
+function aqiKey(){return $('aqi-key')?$('aqi-key').value.trim():deviceKey;}
 function aqiStatus(msg){const el=$('aqi-status');if(el)el.textContent=msg;}
 async function aqiLoadCountries(idx,selCountry,selState,selCity){
   const key=aqiKey();if(!key){aqiStatus('Enter API key first');return;}
@@ -992,16 +1013,18 @@ async function aqiDetectNearest(idx){
     if(d.status!=='success')throw new Error(d.data?.message||'API error');
     const city=d.data.city,state=d.data.state,country=d.data.country;
     tiles[idx].city=city;tiles[idx].state=state;tiles[idx].country=country;tiles[idx].label=city+' AQI';
-    prefs.iqairKey=aqiKey();save('prefs',prefs);save('tiles',tiles);
+    deviceKey=aqiKey();save('deviceIQAir',deviceKey);save('tiles',tiles);
     aqiStatus(`Found: ${city}, ${state}, ${country}`);
     // Update dropdowns to reflect detected values
     aqiLoadCountries(idx,country,state,city);
   }catch(e){aqiStatus('Error: '+e.message);}
 }
 function saveAqiSettings(idx){
-  prefs.iqairKey=aqiKey();save('prefs',prefs);
-  const city=$('aqi-city').value;const state=$('aqi-state').value;const country=$('aqi-country').value;
-  if(!city){alert('Please select a city');return;}
+  const key=aqiKey();
+  const city=key?$('aqi-city').value:$('aqi-place').value.trim();
+  const state=key?$('aqi-state').value:'',country=key?$('aqi-country').value:'';
+  if(!city){alert(key?'Select an IQAir city first':'Enter a city');return}
+  deviceKey=key;save('deviceIQAir',key);
   tiles[idx].city=city;tiles[idx].state=state;tiles[idx].country=country;
   tiles[idx].label=city+' AQI';
   save('tiles',tiles);
@@ -1010,7 +1033,7 @@ function saveAqiSettings(idx){
 }
 function addNewAqi(){
   const id='aqi-'+Date.now();
-  tiles.push({id,type:'aqi',city:'Hanoi',state:'',country:'Vietnam',label:'Hanoi AQI',size:'tile-1x1'});
+  insertTile({id,type:'aqi',city:'Hanoi',state:'',country:'Vietnam',label:'Hanoi AQI',size:'tile-1x1'});
   save('tiles',tiles);closeModal();renderGrid();
 }
 
@@ -1032,7 +1055,7 @@ function radarBaseMap(lat,lon,z){
       if(ty<0||ty>=n)continue;
       const wx=((tx%n)+n)%n;
       const px=tx*ts-left;const py=ty*ts-top_;
-      html+='<img src="https://basemaps.cartocdn.com/dark_all/'+z+'/'+wx+'/'+ty+'@2x.png" class="radar-base" style="left:'+(px/vs*100).toFixed(2)+'%;top:'+(py/vs*100).toFixed(2)+'%;width:'+(ts/vs*100).toFixed(2)+'%;height:'+(ts/vs*100).toFixed(2)+'%;" alt="">';
+      html+='<img src="https://tile.openstreetmap.org/'+z+'/'+wx+'/'+ty+'.png" class="radar-base" style="left:'+(px/vs*100).toFixed(2)+'%;top:'+(py/vs*100).toFixed(2)+'%;width:'+(ts/vs*100).toFixed(2)+'%;height:'+(ts/vs*100).toFixed(2)+'%;" alt="">';
     }
   }
   return html;
@@ -1040,47 +1063,58 @@ function radarBaseMap(lat,lon,z){
 async function loadRadarTile(idx){
   const t=tiles[idx];if(!t)return;
   const el=$(t.id);if(!el)return;
-  const lat=t.lat||21.03;const lon=t.lon||105.85;
-  const zoom=t.zoom||5;
+  const lat=Math.max(-85,Math.min(85,Number(t.lat??21.03))),lon=Number(t.lon??105.85);
+  const generation=el.radarGeneration=(el.radarGeneration||0)+1;
+  const zoom=Math.max(1,Math.min(7,Math.round(t.zoom||5)));
   // Clean up previous animation
   const oldSt=_radarState[t.id];
   if(oldSt&&oldSt.interval)clearInterval(oldSt.interval);
+  delete _radarState[t.id];
+  const hdr=tileHdr(t,idx,`<button class="tile-btn" onclick="openRadarSettings(${idx})" title="Radar settings"><svg class="ico"><use href="#i-gear"/></svg></button>`);
+  el.innerHTML=hdr+`<div class="radar-wrap" id="radar-wrap-${t.id}">
+    <div class="radar-plane">${radarBaseMap(lat,lon,zoom)}</div>
+    <div class="radar-center"></div><div class="radar-warning" role="status"></div>
+    <div class="radar-zoom-btns"><button onclick="radarZoom(${idx},1)" title="Zoom in">+</button><button onclick="radarZoom(${idx},-1)" title="Zoom out">−</button></div>
+    <div class="radar-credits"><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a> · <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a></div>
+  </div><div class="radar-controls">Loading radar…</div>`+resizeBtn(t.id);
+  const plane=el.querySelector('.radar-plane'),controls=el.querySelector('.radar-controls');
+  const warning=el.querySelector('.radar-warning');
+  const current=()=>el.isConnected&&el.radarGeneration===generation;
+  plane.querySelectorAll('.radar-base').forEach(img=>{
+    img.onerror=()=>{img.hidden=true;warning.textContent='Base map unavailable'};
+    if(img.complete&&!img.naturalWidth)img.onerror();
+  });
   try{
-    const api=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());
-    const host=api.host;
+    const api=await (await request('https://api.rainviewer.com/public/weather-maps.json',12000)).json();
+    if(!current())return;
     const frames=api.radar.past;
-    if(!frames||frames.length===0){el.querySelector('.tile-loading').innerHTML='No radar data';return;}
-    const size=512;const color=t.colorScheme||6;const smooth=1;const snow=1;
-    const imgUrls=frames.map(f=>host+f.path+'/'+size+'/'+zoom+'/'+lat+'/'+lon+'/'+color+'/'+smooth+'_'+snow+'.png');
-    let html=tileHdr(t,idx,`<button class="tile-btn" onclick="openRadarSettings(${idx})" title="Radar settings"><svg class="ico"><use href="#i-gear"/></svg></button>`);
-    html+='<div class="radar-wrap" id="radar-wrap-'+t.id+'">';
-    html+=radarBaseMap(lat,lon,zoom);
-    frames.forEach((f,i)=>{
-      html+='<img src="'+imgUrls[i]+'" data-frame="'+i+'" class="radar-frame '+(i===0?'active':'')+'" alt="Radar frame">';
+    if(!frames?.length)throw Error();
+    const images=frames.map(f=>{
+      const img=new Image();img.className='radar-frame';img.alt='';
+      img.src=api.host+f.path+'/512/'+zoom+'/'+lat.toFixed(5).replace(/0+$/, '').replace(/\.$/,'.0')+'/'+lon.toFixed(5).replace(/0+$/, '').replace(/\.$/,'.0')+'/2/1_1.png';
+      return img;
     });
-    html+='<div class="radar-zoom-btns">';
-    html+='<button onclick="radarZoom('+idx+',1)" title="Zoom in">+</button>';
-    html+='<button onclick="radarZoom('+idx+',-1)" title="Zoom out">−</button>';
-    html+='</div>';
-    html+='</div>';
-    html+='<div class="radar-controls">';
+    const results=await Promise.all(images.map(img=>new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(false),15000);
+      function finish(ok){clearTimeout(timer);resolve(ok)}
+      img.onload=()=>finish(true);img.onerror=()=>finish(false);
+      if(img.complete)finish(!!img.naturalWidth);
+    })));
+    if(!current())return;
+    const valid=frames.filter((f,i)=>results[i]);
+    if(!valid.length)throw Error();
+    images.forEach((img,i)=>{if(results[i])plane.appendChild(img)});
+    plane.querySelector('.radar-frame').classList.add('active');
+    let html='';
     html+='<button class="radar-play" id="radar-play-'+t.id+'" onclick="radarTogglePlay(\''+t.id+'\')">⏸</button>';
-    html+='<input type="range" min="0" max="'+(frames.length-1)+'" value="0" id="radar-slider-'+t.id+'" oninput="radarSeek(\''+t.id+'\',this.value)">';
-    html+='<span class="radar-time" id="radar-time-'+t.id+'">'+radarFmtTime(frames[0].time)+'</span>';
-    html+='</div>'+resizeBtn(t.id);
-    el.innerHTML=html;
-    _radarState[t.id]={frames,current:0,playing:true,interval:null,idx:idx};
-    // Auto-play from frame 0
-    _radarState[t.id].interval=setInterval(()=>{
-      const st=_radarState[t.id];if(!st)return;
-      st.current=(st.current+1)%st.frames.length;
-      radarSeek(t.id,st.current);
-      const slider=document.getElementById('radar-slider-'+t.id);
-      if(slider)slider.value=st.current;
-    },800);
+    html+='<input type="range" min="0" max="'+(valid.length-1)+'" value="0" id="radar-slider-'+t.id+'" oninput="radarSeek(\''+t.id+'\',this.value)">';
+    html+='<span class="radar-time" id="radar-time-'+t.id+'">'+radarFmtTime(valid[0].time)+'</span>';
+    controls.innerHTML=html;
+    _radarState[t.id]={frames:valid,current:0,playing:false,interval:null,idx};
+    if(valid.length>1)radarTogglePlay(t.id);
+    else {controls.querySelector('button').disabled=true;controls.querySelector('button').textContent='•'}
   }catch(e){
-    const ld=el.querySelector('.tile-loading');
-    if(ld)ld.innerHTML='Radar error: '+e.message;
+    if(current())controls.innerHTML=`Radar unavailable <button class="radar-play" onclick="loadRadarTile(${idx})">Retry</button>`;
   }
 }
 function radarFmtTime(unix){
@@ -1125,9 +1159,9 @@ function openRadarSettings(idx){
   const t=tiles[idx];
   let html=`
     <label style="font-size:12px;color:var(--text-dim);">Latitude</label>
-    <input class="modal-input" id="radar-lat" value="${t.lat||21.03}">
+    <input class="modal-input" id="radar-lat" value="${t.lat??21.03}">
     <label style="font-size:12px;color:var(--text-dim);">Longitude</label>
-    <input class="modal-input" id="radar-lon" value="${t.lon||105.85}">
+    <input class="modal-input" id="radar-lon" value="${t.lon??105.85}">
     <label style="font-size:12px;color:var(--text-dim);">Zoom (1–7, higher = closer)</label>
     <input class="modal-input" id="radar-zoom" type="number" min="1" max="7" value="${t.zoom||5}">
     <label style="font-size:12px;color:var(--text-dim);">Label</label>
@@ -1147,15 +1181,16 @@ function radarDetectLocation(idx){
 }
 function saveRadarSettings(idx){
   const t=tiles[idx];
-  t.lat=parseFloat(document.getElementById('radar-lat').value)||21.03;
-  t.lon=parseFloat(document.getElementById('radar-lon').value)||105.85;
+  const lat=parseFloat($('radar-lat').value),lon=parseFloat($('radar-lon').value);
+  if(!(Math.abs(lat)<=85&&Math.abs(lon)<=180)){alert('Use latitude from −85 to 85 and longitude from −180 to 180.');return}
+  t.lat=lat;t.lon=lon;
   t.zoom=parseInt(document.getElementById('radar-zoom').value)||5;
   t.label=document.getElementById('radar-label').value.trim()||'Radar';
   save('tiles',tiles);closeModal();loadRadarTile(idx);
 }
 function addNewRadar(){
   const id='radar-'+Date.now();
-  tiles.push({id,type:'radar',lat:21.03,lon:105.85,zoom:5,label:'Hanoi Radar',size:'tile-2x2',colorScheme:6});
+  insertTile({id,type:'radar',lat:21.03,lon:105.85,zoom:5,label:'Hanoi Radar',size:'tile-2x2',colorScheme:2});
   save('tiles',tiles);closeModal();renderGrid();
 }
 
@@ -1163,14 +1198,14 @@ function addNewRadar(){
    NOTE TILE
    ═══════════════════════════════════════════ */
 function buildNoteContent(t,idx){
-  const saved=load('note_'+t.id,'')||'';
+  const saved=cleanNote(load('note_'+t.id,'')||'');
   const holes=`<div class="note-holes"><div class="note-hole" style="top:18%"></div><div class="note-hole" style="top:45%"></div><div class="note-hole" style="top:72%"></div></div>`;
   const edges=`<div class="note-edge-top"></div><div class="note-edge-bottom"></div>`;
   const pencil=`<svg class="note-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`;
   /* Override label to include pencil icon before "Note" */
   const origLabel=t.label||'Note';
-  t._noteLabel=origLabel;
-  const hdr=tileHdr({...t,label:pencil+origLabel},idx);
+
+  const hdr=tileHdr({...t,label:origLabel},idx).replace('<span class="tile-label">','<span class="tile-label">'+pencil);
   const toolbar=`<div class="note-toolbar">
     <button onclick="noteCmd('${t.id}','bold')" title="Bold" style="font-weight:700;">B</button>
     <button onclick="noteCmd('${t.id}','removeFormat')" title="Normal" style="font-weight:400;">N</button>
@@ -1226,7 +1261,7 @@ document.addEventListener('selectionchange',function(){
 });
 function addNewNote(){
   const id='n-'+Date.now();
-  tiles.push({id,type:'note',label:'Note',size:'tile-1x1'});
+  insertTile({id,type:'note',label:'Note',size:'tile-1x1'});
   save('tiles',tiles);closeModal();renderGrid();
 }
 
@@ -1237,11 +1272,11 @@ function renameJournal(idx){
   const t=tiles[idx];
   openModal('Edit journal',`
     <label style="font-size:12px;color:var(--text-dim);margin-bottom:2px;display:block;">Title</label>
-    <input class="modal-input" id="rj-name" value="${t.label||''}" placeholder="Journal name">
+    <input class="modal-input" id="rj-name" value="${escapeText(t.label||'')}" placeholder="Journal name">
     <label style="font-size:12px;color:var(--text-dim);margin:10px 0 2px;display:block;">RSS feed URL</label>
-    <input class="modal-input" id="rj-url" value="${t.url||''}" placeholder="https://example.com/feed/rss">
+    <input class="modal-input" id="rj-url" value="${escapeText(t.url||'')}" placeholder="https://example.com/feed/rss">
     <label style="font-size:12px;color:var(--text-dim);margin:10px 0 2px;display:block;">Website link (optional)</label>
-    <input class="modal-input" id="rj-link" value="${t.link||''}" placeholder="https://example.com">
+    <input class="modal-input" id="rj-link" value="${escapeText(t.link||'')}" placeholder="https://example.com">
     <label style="font-size:12px;color:var(--text-dim);margin:10px 0 2px;display:block;">Max articles</label>
     <select class="pref-select" id="rj-max" style="width:100%">
       <option value="5"${(t.maxItems||6)==5?' selected':''}>5</option>
@@ -1281,6 +1316,7 @@ function doRename(idx){
   const theme=$('rj-theme').value;
   const maxItems=parseInt($('rj-max').value)||6;
   const bmColor=$('rj-bm').value;
+  if(url&&!safeURL(url)||link&&!safeURL(link)){alert('Enter a valid HTTP or HTTPS URL');return;}
   if(name)tiles[idx].label=name;
   if(url)tiles[idx].url=url;
   tiles[idx].link=link;
@@ -1387,28 +1423,28 @@ async function loadForecastTile(idx){
    GOLD + CHART
    ═══════════════════════════════════════════ */
 let goldRange=load('goldRange','1');
+let goldRun=0;
 async function loadGold(){
-  const idx=tiles.findIndex(t=>t.type==='gold');if(idx<0)return;
-  const t=tiles[idx];const el=$(t.id);if(!el)return;
-  const hdr=tileHdr(t,idx);
-  el.innerHTML=hdr+'<div class="tile-loading"><div class="spinner"></div> Loading…</div>'+resizeBtn(t.id);
-  try{
-    // Sequential to avoid rate-limiting (free tier ~10 req/min)
-    const pd=await cachedFetch('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd&include_24hr_change=true');
-    const cd=await cachedFetch('https://api.coingecko.com/api/v3/coins/pax-gold/market_chart?vs_currency=usd&days='+goldRange);
-    if(!pd['pax-gold']) throw new Error('bad response');
-    const p=pd['pax-gold'].usd,ch=pd['pax-gold'].usd_24h_change;
-    const cls=ch>=0?'up':'down',arrow=ch>=0?'▲':'▼';
-    const ranges=[{v:'1',l:'1D'},{v:'7',l:'1W'},{v:'30',l:'1M'},{v:'90',l:'1Q'},{v:'365',l:'1Y'}];
-    const rangeBtns=ranges.map(r=>`<button class="range-btn${r.v===goldRange?' active':''}" onclick="setGoldRange('${r.v}')">${r.l}</button>`).join('');
-    el.innerHTML=hdr+`
-      <div class="gold-price">$${fmt(p,0)}</div>
-      <span class="change-badge ${cls}">${arrow} ${fmt(Math.abs(ch))}% 24h</span>
-      <div class="gold-range-btns">${rangeBtns}</div>
-      <div class="gold-chart-wrap"><canvas id="gold-canvas"></canvas></div>
-    `+resizeBtn(t.id);
-    drawGoldChart(cd.prices);
-  }catch(e){el.innerHTML=hdr+'<div class="tile-error">Gold data unavailable — <a href="#" onclick="event.preventDefault();loadGold()" style="color:var(--accent);text-decoration:underline;font-size:12px;">retry</a></div>'+resizeBtn(t.id);}
+ const idx=tiles.findIndex(t=>t.type==='gold');if(idx<0)return;
+ const t=tiles[idx],el=$(t.id),run=++goldRun;if(!el)return;
+ const range=String(goldRange);
+ const ranges=['1','7','30','90','365'].map((v,i)=>`<button class="range-btn${range===v?' active':''}" onclick="setGoldRange('${v}')">${['1D','1W','1M','1Q','1Y'][i]}</button>`).join('');
+ const json=async url=>(await request(url)).json();
+ const api='https://api.coingecko.com/api/v3/';
+ const history=json(api+'coins/pax-gold/market_chart?vs_currency=usd&days='+range).catch(()=>null);
+ const spot=await json('https://api.gold-api.com/price/XAU').catch(()=>null);
+ const xau=Number.isFinite(spot?.price)&&spot.price>0;
+ const pax=await json(api+'simple/price?ids=pax-gold&vs_currencies=usd&include_24hr_change=true').catch(()=>null);
+ const p=xau?spot.price:pax?.['pax-gold']?.usd,ch=pax?.['pax-gold']?.usd_24h_change;
+ const prices=(await history)?.prices;
+ if(run!==goldRun||!el.isConnected)return;
+ const chart=Array.isArray(prices)&&prices.length>1;
+ el.innerHTML=tileHdr({...t,label:xau?'Gold · XAU/USD':p?'PAX Gold · USD':'Gold'},idx)+`
+ <div class="gold-price">${p?'$'+fmt(p,2):'—'}</div>
+ <div style="font-size:11px;color:var(--text-muted)">PAXG chart ${Number.isFinite(ch)?`<span class="change-badge ${ch>=0?'up':'down'}">${ch>=0?'▲':'▼'} ${fmt(Math.abs(ch))}% 24h</span>`:''}</div>
+ <div class="gold-range-btns">${ranges}</div>
+ <div class="gold-chart-wrap">${chart?'<canvas id="gold-canvas"></canvas>':'<div class="tile-error">Chart unavailable</div>'}</div>`+resizeBtn(t.id);
+ if(chart)drawGoldChart(prices);
 }
 function setGoldRange(r){goldRange=r;save('goldRange',r);loadGold();}
 
@@ -1486,11 +1522,12 @@ function parseXMLFeed(xml){
     }
   }else if(root==='feed'){
     /* Atom */
-    const entries=doc.getElementsByTagName('entry');
+    const entries=ns('entry');
     for(let i=0;i<entries.length;i++){
       const n=entries[i];
       const title=n.getElementsByTagName('title')[0]?.textContent||'';
-      const linkEl=n.getElementsByTagName('link')[0];
+      const links=Array.from(n.getElementsByTagNameNS('*','link'));
+      const linkEl=links.find(l=>l.getAttribute('rel')==='alternate')||links[0];
       const link=linkEl?(linkEl.getAttribute('href')||linkEl.textContent):'';
       const date=(n.getElementsByTagName('updated')[0]||n.getElementsByTagName('published')[0])?.textContent||'';
       const author=n.getElementsByTagName('author')?.[0]?.getElementsByTagName('name')[0]?.textContent||'';
@@ -1512,53 +1549,39 @@ function parseXMLFeed(xml){
   return items.length?items:null;
 }
 
-/* Fetch feed items — prioritize fresh sources over cached proxies */
-async function fetchFeedItems(url,label){
-  /* Attempt 1: direct fetch (works if feed allows CORS — always freshest) */
-  try{
-    const r=await fetch(url,{cache:'no-store'});
-    const xml=await r.text();
-    const items=parseXMLFeed(xml);
-    if(items&&items.length) return items;
-  }catch(e){}
-  /* Attempt 2: CORS proxy via allorigins (fetches live, no server-side cache) */
-  try{
-    const proxyUrl='https://api.allorigins.win/raw?url='+encodeURIComponent(url);
-    const r=await fetch(proxyUrl,{cache:'no-store'});
-    const xml=await r.text();
-    const items=parseXMLFeed(xml);
-    if(items&&items.length) return items;
-  }catch(e){}
-  /* Attempt 3: rss2json.com (convenient but caches server-side for hours) */
-  try{
-    const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),{cache:'no-store'});
-    const d=await r.json();
-    if(d.status==='ok'&&d.items&&d.items.length) return d.items;
-  }catch(e){}
-  /* Attempt 4: OpenAlex API fallback (CORS-friendly, covers most scientific journals) */
-  if(label){
-    try{
-      const sr=await fetch('https://api.openalex.org/sources?search='+encodeURIComponent(label)+'&per_page=1&mailto=scidash@users.noreply.github.com');
-      const sd=await sr.json();
-      const src=sd?.results?.[0];
-      if(src&&src.id){
-        const sid=src.id.split('/').pop();
-        const wr=await fetch('https://api.openalex.org/works?filter=primary_location.source.id:'+sid+',type:!paratext,has_raw_affiliation_strings:true&sort=publication_date:desc&per_page=8&select=title,authorships,doi,publication_date,primary_location&mailto=scidash@users.noreply.github.com');
-        const wd=await wr.json();
-        const works=wd?.results;
-        if(works&&works.length){
-          return works.filter(w=>w.title).map(w=>{
-            const aus=w.authorships||[];
-            const first=aus[0]?.author?.display_name||'';
-            const authorStr=aus.length>1?first+' et al.':first;
-            const link=w.primary_location?.landing_page_url||w.doi||'';
-            return{title:w.title,link,pubDate:w.publication_date||'',author:authorStr};
-          });
-        }
-      }
-    }catch(e){}
-  }
-  return null;
+// Only known feed URLs qualify for indexed journal lookups. Labels are editable.
+const journalIDs=new Map(bundled.tiles.concat(bundled.removedTiles).filter(t=>t.type==='journal').map(t=>[t.url,{
+ 'Nature Genetics':'1061-4036','PLOS Genetics':'1553-7404','Science':'0036-8075',
+ 'Trends in Genetics':'0168-9525','PNAS':'0027-8424'
+}[t.label]]));
+async function indexedFeed(issn){
+ try{
+   const data=await (await request('https://api.crossref.org/journals/'+issn+'/works?filter=type:journal-article&sort=published&order=desc&rows=12',4500)).json();
+   const items=data.message.items.filter(w=>w.title?.[0]&&w.ISSN?.includes(issn)).map(w=>({
+    title:w.title[0],link:w.URL,author:w.author?.[0]?.family,pubDate:w.published?.['date-parts']?.[0]?.join('-')
+   }));
+   if(items.length)return {items,source:'Crossref'};
+ }catch{}
+ const data=await (await request('https://api.openalex.org/works?filter=primary_location.source.issn:'+issn+',type:article&sort=publication_date:desc&per_page=12',4500)).json();
+ return {source:'OpenAlex',items:data.results.filter(w=>w.primary_location?.source?.issn?.includes(issn)).map(w=>({
+   title:w.title,link:w.doi||w.primary_location.landing_page_url,author:w.authorships?.[0]?.author?.display_name,pubDate:w.publication_date
+ }))};
+}
+async function fetchFeedItems(url){
+ url=safeURL(url);if(!url)throw Error();
+ const key='feed:'+url,issn=journalIDs.get(url),encoded=encodeURIComponent(url);
+ const xml=async address=>({items:parseXMLFeed(await (await request(address,5000)).text())});
+ const attempts=[()=>xml(url)];
+ if(issn)attempts.push(()=>indexedFeed(issn));
+ attempts.push(async()=>({items:(await (await request('https://api.rss2json.com/v1/api.json?rss_url='+encoded,10000)).json()).items}),()=>xml('https://api.allorigins.win/raw?url='+encoded));
+ for(const attempt of attempts)try{
+   const result=await attempt();
+   const items=result.items.filter(w=>w?.title&&safeURL(w.link)).slice(0,50).map(w=>({title:String(w.title).slice(0,600),link:safeURL(w.link),author:String(w.author||'').slice(0,180),pubDate:w.pubDate||''}));
+   if(items.length){const entry={items,source:result.source||'',ts:Date.now()};save(key,entry);return entry}
+ }catch{}
+ const last=load(key,null);
+ if(last?.items?.length)return {...last,cached:true};
+ throw Error();
 }
 
 async function loadJournalTile(idx){
@@ -1566,19 +1589,30 @@ async function loadJournalTile(idx){
   const el=$(t.id);if(!el)return;
   const hdr=tileHdr(t,idx);
   const bm=bookmarkEl(t);
-  el.innerHTML=bm+hdr+'<div class="tile-loading"><div class="spinner"></div> Loading feed…</div><div class="paper-curl"></div>'+resizeBtn(t.id);
+  const cachedEntry=load('feed:'+safeURL(t.url),null);
+  if(!cachedEntry?.items?.length)el.innerHTML=bm+hdr+'<div class="tile-loading"><div class="spinner"></div> Loading feed…</div><div class="paper-curl"></div>'+resizeBtn(t.id);
+  const run=el.feedRun=(el.feedRun||0)+1;
   try{
-    const items=await fetchFeedItems(t.url,t.label);
-    if(!items||!items.length) throw 0;
+    function display({items,cached,source,ts}){
+    if(el.feedRun!==run||!el.isConnected)return;
     const show=items.slice(0,t.maxItems||6);
-    let list='';show.forEach(it=>{const date=it.pubDate?timeAgo(it.pubDate):'';const author=it.author?it.author.split(',')[0].trim():'';list+=`<li class="journal-article"><a href="${it.link||t.link||'#'}" target="_blank" rel="noopener">${it.title||'Untitled'}</a><div class="journal-meta">${[author,date].filter(Boolean).join(' · ')}</div></li>`;});
-    el.innerHTML=bm+hdr+`<ul class="journal-articles">${list}</ul>${t.link?`<a class="journal-foot" href="${t.link}" target="_blank" rel="noopener">Browse all →</a>`:''}<div class="paper-curl"></div>`+resizeBtn(t.id);
+    const status=[cached?'Cached '+new Date(ts).toLocaleString():'',source].filter(Boolean).join(' · ');
+    const list=show.map(it=>{
+      const date=Number.isFinite(Date.parse(it.pubDate))?timeAgo(it.pubDate):'';
+      const author=it.author.split(',')[0].trim();
+      return `<li class="journal-article"><a href="${escapeText(safeURL(it.link))}" target="_blank" rel="noopener">${escapeText(it.title.replace(/<\/?(?:i|b|em|strong|sub|sup)>/gi,''))}</a><div class="journal-meta">${escapeText([author,date].filter(Boolean).join(' · '))}</div></li>`;
+    }).join('');
+    el.innerHTML=bm+hdr+`${status?'<div class="journal-meta">'+escapeText(status)+'</div>':''}<ul class="journal-articles">${list}</ul>${t.link?`<a class="journal-foot" href="${escapeText(safeURL(t.link))}" target="_blank" rel="noopener">Browse all →</a>`:''}<div class="paper-curl"></div>`+resizeBtn(t.id);
     if(prefs.density==='compact')el.classList.add('density-compact');
     if(prefs.density==='comfortable')el.classList.add('density-comfortable');
     el.classList.remove('paper-white','paper-light','paper-yellow','paper-kraft','paper-cement');
     const jt=t.paperTheme||prefs.journalTheme;if(jt!=='inherit')el.classList.add(jt);
+    }
+    if(cachedEntry?.items?.length)display({...cachedEntry,cached:true});
+    display(await fetchFeedItems(t.url));
   }catch(e){
-    el.innerHTML=bm+hdr+`<div class="tile-error">Feed unavailable${t.link?`<br><a href="${t.link}" target="_blank" rel="noopener" style="color:var(--text-muted);font-size:12px;text-decoration:underline">Visit site →</a>`:''}</div><div class="paper-curl"></div>`+resizeBtn(t.id);
+    if(el.feedRun!==run)return;
+    el.innerHTML=bm+hdr+`<div class="tile-error">Feed unavailable${t.link?`<br><a href="${escapeText(safeURL(t.link))}" target="_blank" rel="noopener" style="color:var(--text-muted);font-size:12px;text-decoration:underline">Visit site →</a>`:''}</div><div class="paper-curl"></div>`+resizeBtn(t.id);
   }
 }
 
@@ -1649,9 +1683,15 @@ function openPrefs(){
       <input type="file" id="import-slot-file" accept=".json" style="display:none" onchange="importSlot(event)">
     </div>
     <div class="pref-section"><div class="pref-title">Data</div>
-      <div class="pref-row"><button class="mbtn" onclick="exportSettings()">Export settings</button><button class="mbtn" onclick="$('import-file').click()">Import settings</button></div>
+      <div class="pref-row"><button class="mbtn" onclick="exportSettings()">Export without notes</button><button class="mbtn" onclick="$('import-file').click()">Import settings</button></div>
       <div class="pref-row" style="margin-top:6px"><button class="mbtn mbtn-p" onclick="exportDefaultConfig()" title="Download as default-config.json — commit this file alongside index.html so first-time visitors see your layout">Export as site default</button></div>
-      <div class="pref-row" style="margin-top:6px"><button class="mbtn" onclick="forceLoadDefault()" style="color:#ef4444;" title="Fetch default-config.json and overwrite all local settings">Load site default (overwrite local)</button></div>
+      <div class="pref-row" style="margin-top:6px"><button class="mbtn" onclick="forceLoadDefault()" style="color:#ef4444;" title="Keep device key and local note contents">Restore site layout and preferences</button></div>
+      <div style="font-size:12px;color:var(--text-muted);margin:10px 0">Exports omit IQAir keys. Only private backups and optional file sync include notes. Use trusted files only.</div>
+      <div class="pref-row"><button class="mbtn" onclick="privateBackup()">Private backup with notes</button></div>
+      <div class="pref-title" style="margin-top:16px">File sync</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Use a private synced folder. Open the same file on each device each session. Changes sync while connected. Notes are plain text or HTML. Edit on one device at a time.</div>
+      <div id="sync-status" style="font-size:12px;margin-bottom:8px">${syncMessage}</div>
+      <div class="pref-row">${window.showSaveFilePicker&&window.showOpenFilePicker?(syncState?'<button class="mbtn" onclick="disconnectSync()">Disconnect</button>':'<button class="mbtn" onclick="connectSync(true)">Create sync file</button><button class="mbtn" onclick="connectSync(false)">Connect file</button>'):'Use a compatible desktop browser on HTTPS or transfer a private backup manually.'}</div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importSettings(event)">
     </div>`;
   openModal('Preferences',html);
@@ -1696,23 +1736,55 @@ function openPrefs(){
 /* ═══════════════════════════════════════════
    SAVE SLOTS
    ═══════════════════════════════════════════ */
-function getNotes(){const n={};tiles.forEach(t=>{if(t.type==='note'){const v=load('note_'+t.id,'');if(v)n[t.id]=v;}});return n;}
-function loadNotes(notes){if(!notes)return;Object.entries(notes).forEach(([id,val])=>save('note_'+id,val));}
+function getNotes(){
+ return Object.fromEntries(tiles.filter(t=>t.type==='note').map(t=>[t.id,load('note_'+t.id,'')]));
+}
+function cleanNote(html){
+ const template=document.createElement('template');template.innerHTML=String(html);
+ function scrub(root){
+   for(const el of [...root.children]){
+     if(!/^(B|STRONG|I|EM|U|BR|DIV|P|SPAN|FONT|UL|OL|LI|S|STRIKE)$/.test(el.tagName)){el.replaceWith(el.textContent);continue}
+     const size=el.getAttribute('size'),px=el.style.fontSize;
+     for(const attr of [...el.attributes])el.removeAttribute(attr.name);
+     if(size&&/^[1-7]$/.test(size))el.setAttribute('size',size);
+     if(px)el.style.fontSize=px;
+     scrub(el);
+   }
+ }
+ scrub(template.content);return template.innerHTML;
+}
+function sanitized(obj,notes=false){
+ return JSON.parse(JSON.stringify(obj,(k,v)=>k==='iqairKey'||k==='_noteLabel'||(!notes&&k==='notes')?undefined:v));
+}
 function getSnapshot(){
-  return{tiles:JSON.parse(JSON.stringify(tiles)),prefs:JSON.parse(JSON.stringify(prefs)),coins:[...selCoins],goldRange,title:titleEl.textContent,removedTiles:JSON.parse(JSON.stringify(removedTiles)),notes:getNotes()};
+ return sanitized({version:2,tiles,prefs,coins:selCoins,goldRange,title:titleEl.textContent,removedTiles,notes:getNotes()},true);
+}
+function validateConfig(data){
+ const snap=sanitized(data,true);
+ if(!Array.isArray(snap.tiles)||!snap.prefs||typeof snap.prefs!=='object'||Array.isArray(snap.prefs))throw Error('Invalid dashboard');
+ const ids=new Set();
+ for(const t of [...snap.tiles,...(snap.removedTiles||[])]){
+   if(!/^[a-zA-Z0-9_-]+$/.test(t.id)||!t.id||ids.has(t.id)||!bundled.tiles.some(b=>b.type===t.type))throw Error('Invalid tile');
+   ids.add(t.id);
+   if(t.type==='journal'){if(!safeURL(t.url))throw Error('Invalid feed');t.link=safeURL(t.link)}
+   if(t.paperTheme&&!/^[a-z-]+$/.test(t.paperTheme))delete t.paperTheme;
+ }
+ if(snap.coins&&!Array.isArray(snap.coins))throw Error('Invalid coins');
+ return snap;
+}
+function applyConfigData(data,includeNotes=false){
+ const snap=validateConfig(data);
+ tiles=snap.tiles;removedTiles=snap.removedTiles||[];
+ prefs={...bundled.prefs,...snap.prefs};selCoins=snap.coins||bundled.coins.slice();
+ goldRange=String(snap.goldRange||'7');
+ document.title=titleEl.textContent=snap.title||'SciDash';
+ if(includeNotes&&snap.notes)for(const t of tiles)if(t.type==='note'&&typeof snap.notes[t.id]==='string')save('note_'+t.id,cleanNote(snap.notes[t.id]));
+ for(const [k,v] of Object.entries({tiles,removed:removedTiles,prefs,coins:selCoins,goldRange,title:document.title}))save(k,v);
 }
 function loadSnapshot(snap){
-  if(snap.tiles)tiles=snap.tiles;
-  if(snap.prefs)prefs=snap.prefs;
-  if(snap.coins)selCoins=snap.coins;
-  if(snap.goldRange)goldRange=snap.goldRange;
-  if(snap.removedTiles)removedTiles=snap.removedTiles;
-  if(snap.title){titleEl.textContent=snap.title;document.title=snap.title;save('title',snap.title);}
-  loadNotes(snap.notes);
-  save('tiles',tiles);save('removed',removedTiles);save('prefs',prefs);save('coins',selCoins);save('goldRange',goldRange);
-  closeModal();renderGrid();
+ applyConfigData(snap,true);closeModal();buildClock();buildClockAnim();renderGrid();
 }
-function getSaveSlots(){return load('saveSlots',[null,null,null,null,null]);}
+function getSaveSlots(){return sanitized(load('saveSlots',[null,null,null,null,null]),true);}
 function setSaveSlots(slots){save('saveSlots',slots);}
 
 function saveToSlot(i){
@@ -1730,7 +1802,7 @@ function loadFromSlot(i){
 }
 function downloadSlot(i){
   const slots=getSaveSlots();if(!slots[i])return;
-  const blob=new Blob([JSON.stringify(slots[i],null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify(sanitized(slots[i]),null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scidash-slot-'+slots[i].name.replace(/[^a-zA-Z0-9]/g,'_')+'.json';a.click();
 }
 function deleteSlot(i){
@@ -1748,7 +1820,7 @@ function importSlot(e){
       const slots=getSaveSlots();
       const empty=slots.findIndex(s=>!s);
       const idx=empty>=0?empty:4;
-      slots[idx]=slot;setSaveSlots(slots);closeModal();openPrefs();
+      slot.data=validateConfig(slot.data);slots[idx]=slot;setSaveSlots(slots);closeModal();openPrefs();
     }catch(err){alert('Invalid file');}
   };
   reader.readAsText(file);e.target.value='';
@@ -1757,77 +1829,118 @@ function buildSlotRows(){
   const slots=getSaveSlots();
   return slots.map((s,i)=>{
     if(!s)return `<div class="slot-row"><span class="slot-name" style="color:var(--text-dim)">Slot ${i+1} — empty</span><button class="slot-btn" onclick="saveToSlot(${i})">Save here</button></div>`;
-    return `<div class="slot-row occupied"><span class="slot-name">${s.name}</span><span class="slot-meta">${s.date||''}</span><button class="slot-btn slot-load" onclick="loadFromSlot(${i})">Load</button><button class="slot-btn" onclick="saveToSlot(${i})">Overwrite</button><button class="slot-btn" onclick="downloadSlot(${i})">&#8595;</button><button class="slot-btn slot-del" onclick="deleteSlot(${i})">&times;</button></div>`;
+    return `<div class="slot-row occupied"><span class="slot-name">${escapeText(s.name)}</span><span class="slot-meta">${escapeText(s.date||'')}</span><button class="slot-btn slot-load" onclick="loadFromSlot(${i})">Load</button><button class="slot-btn" onclick="saveToSlot(${i})">Overwrite</button><button class="slot-btn" title="Download without notes or keys" onclick="downloadSlot(${i})">&#8595;</button><button class="slot-btn slot-del" onclick="deleteSlot(${i})">&times;</button></div>`;
   }).join('');
 }
 
 /* ═══════════════════════════════════════════
    EXPORT / IMPORT
    ═══════════════════════════════════════════ */
-function exportSettings(){
-  const data={tiles,removedTiles,prefs,coins:selCoins,goldRange,title:titleEl.textContent,notes:getNotes(),version:1};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scidash-config.json';a.click();
+function downloadConfig(name,privateCopy=false){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(sanitized(getSnapshot(),privateCopy),null,2)],{type:'application/json'}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-function exportDefaultConfig(){
-  const data={tiles,removedTiles,prefs,coins:selCoins,goldRange,title:titleEl.textContent,notes:getNotes(),version:1};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='default-config.json';a.click();
+function exportSettings(){downloadConfig('scidash-config.json')}
+function exportDefaultConfig(){downloadConfig('default-config.json')}
+function privateBackup(){
+ if(confirm('This backup includes your notes in readable form. Store it privately.'))downloadConfig('scidash-private.json',true);
 }
-function importSettings(e){
-  const file=e.target.files[0];if(!file)return;
-  const reader=new FileReader();
-  reader.onload=ev=>{
-    try{
-      const data=JSON.parse(ev.target.result);
-      if(data.tiles)tiles=data.tiles;
-      if(data.removedTiles)removedTiles=data.removedTiles;
-      if(data.prefs)prefs=data.prefs;
-      if(data.coins)selCoins=data.coins;
-      if(data.goldRange)goldRange=data.goldRange;
-      if(data.title){titleEl.textContent=data.title;document.title=data.title;save('title',data.title);}
-      loadNotes(data.notes);
-      save('tiles',tiles);save('removed',removedTiles);save('prefs',prefs);save('coins',selCoins);save('goldRange',goldRange);
-      closeModal();renderGrid();
-    }catch(err){alert('Invalid config file');}
-  };
-  reader.readAsText(file);
+async function importSettings(e){
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{
+   const snap=validateConfig(JSON.parse(await file.text()));
+   if(confirm('Replace layout and preferences'+(snap.notes?' and import saved notes':'')+' from this trusted file?'))loadSnapshot(snap);
+ }catch{alert('Invalid dashboard file.')}
 }
-
-/* ═══════════════════════════════════════════
-   DEFAULT CONFIG — auto-load on first visit
-   ═══════════════════════════════════════════ */
-function isFirstVisit(){return _firstVisit;}
+async function siteDefaults(){
+ try{return validateConfig(await (await request('default-config.json')).json())}
+ catch{return structuredClone(bundled)}
+}
 async function loadDefaultConfig(){
-  if(!isFirstVisit())return false;
-  try{
-    const r=await fetch('default-config.json');
-    if(!r.ok)return false;
-    const data=await r.json();
-    applyConfigData(data);
-    return true;
-  }catch(e){return false;}
-}
-function applyConfigData(data){
-  if(data.tiles)tiles=data.tiles;
-  if(data.removedTiles)removedTiles=data.removedTiles;
-  if(data.prefs)prefs=data.prefs;
-  if(data.coins)selCoins=data.coins;
-  if(data.goldRange)goldRange=data.goldRange;
-  if(data.title){titleEl.textContent=data.title;document.title=data.title;save('title',data.title);}
-  loadNotes(data.notes);
-  save('tiles',tiles);save('removed',removedTiles);save('prefs',prefs);save('coins',selCoins);save('goldRange',goldRange);
+ if(_firstVisit)applyConfigData(await siteDefaults());
+ else if(!load('layoutV2',false)){
+   // Migrate the original stock order once. Keep custom tile order intact.
+   const stock=bundled.tiles;
+   const previous=[0,1,2,3,4,5,6,7,11,9,8,12,13,14,15,16,17,18,10].map(i=>stock[i].id);
+   if(tiles.length===previous.length&&tiles.every((t,i)=>t.id===previous[i])){
+     tiles=stock.map(x=>tiles.find(t=>t.id===x.id));if(tiles[5].label==="Markets")tiles[5].label=stock[5].label;
+   }else if(tiles.at(-1)?.id==='_s_journals'&&tiles.some(t=>t.type==='journal')){
+     const section=tiles.pop();tiles.splice(tiles.findIndex(t=>t.type==='journal'),0,section);
+   }
+   for(const t of tiles)if(t.type==='journal'){
+     const b=stock.find(x=>x.id===t.id&&x.url===t.url?.replace(/^http:/,'https:'));
+     if(b){t.url=b.url;if(!t.link)t.link=b.link}
+   }
+   save('tiles',tiles);
+ }
+ for(const t of [...tiles,...removedTiles])if(t.type==='radar')t.colorScheme=2;
+ save('layoutV2',true);
+ if(load('saveSlots',null))setSaveSlots(getSaveSlots());
 }
 async function forceLoadDefault(){
-  if(!confirm('This will overwrite all your local settings with the site default. Continue?'))return;
-  try{
-    const r=await fetch('default-config.json',{cache:'no-store'});
-    if(!r.ok){alert('No default-config.json found on this site.');return;}
-    const data=await r.json();
-    applyConfigData(data);
-    closeModal();renderGrid();
-  }catch(e){alert('Failed to load default config: '+e.message);}
+ if(!confirm('Restore the site layout, theme, title and market preferences? Local notes and your device key stay saved.'))return;
+ const snap=await siteDefaults();delete snap.notes;loadSnapshot(snap);
 }
+
+// The user chooses a private file. The operating system handles transport.
+let syncState=null,syncMessage='Disconnected';
+function disconnectSync(){syncState=null;syncMessage='Disconnected';openPrefs()}
+function syncText(){return JSON.stringify({format:'SciDashSync2',data:getSnapshot()})}
+function readSync(text){
+ const packet=JSON.parse(text);
+ if(packet.format!=='SciDashSync2')throw Error('Wrong file');
+ return validateConfig(packet.data);
+}
+async function writeSync(handle,text){
+ const writer=await handle.createWritable();
+ try{await writer.write(text);await writer.close()}catch(e){await writer.abort().catch(()=>{});throw e}
+}
+async function connectSync(create){
+ const opts={types:[{description:'SciDash sync',accept:{'application/json':['.json']}}]};
+ try{
+   const handle=create?await showSaveFilePicker({...opts,suggestedName:'scidash-private-sync.json'}):(await showOpenFilePicker(opts))[0];
+   if(await handle.requestPermission({mode:'readwrite'})!=='granted')return;
+   let remote=await (await handle.getFile()).text();
+   if(create){
+     if(remote){alert('Choose a new, empty file to avoid overwriting data.');return}
+     if(!confirm('Save your dashboard including readable notes to this private file?'))return;
+     remote=syncText();await writeSync(handle,remote);
+   }else{
+     const snap=readSync(remote);
+     if(!confirm('Load this trusted file and sync its settings and notes? This replaces your active dashboard.'))return;
+     loadSnapshot(snap);
+   }
+   syncState={handle,remote,local:syncText(),busy:false};
+   syncMessage='Connected · checks every 5 seconds';openPrefs();
+ }catch(e){if(e.name!=='AbortError')alert('Cannot connect. Choose a SciDash sync file with read and write access.')}
+}
+async function syncTick(){
+ const state=syncState;
+ if(!state||state.busy||document.hidden)return;
+ state.busy=true;
+ try{
+   const remote=await (await state.handle.getFile()).text();
+   if(state!==syncState)return;
+   const local=syncText();
+   if(remote!==state.remote){
+     if(local!==state.local&&remote!==local)throw Error('Both copies changed');
+     if(document.activeElement?.isContentEditable||$('modal').classList.contains('open'))return;
+     const snap=readSync(remote);
+     if(remote!==local)loadSnapshot(snap);
+     state.local=syncText();state.remote=remote;
+   }else if(local!==state.local){
+     if((await (await state.handle.getFile()).text())!==remote||state!==syncState)return;
+     await writeSync(state.handle,local);
+     state.remote=state.local=local;
+   }
+ }catch{
+   syncState=null;syncMessage='Sync paused · check file access or conflicting edits';
+   alert('Sync paused. Save a private backup of local changes before reconnecting. Check for conflicting edits or lost file access.');
+   if($('sync-status'))openPrefs();
+ }finally{state.busy=false}
+}
+setInterval(syncTick,5000);
 
 /* ═══════════════════════════════════════════
    HEADER PARTICLES
@@ -1886,7 +1999,7 @@ async function forceLoadDefault(){
 /* ═══════════════════════════════════════════
    BOOT
    ═══════════════════════════════════════════ */
-loadDefaultConfig().then(loaded=>{
+loadDefaultConfig().then(()=>{
   applyPrefs();
   buildClock();
   buildClockAnim();
